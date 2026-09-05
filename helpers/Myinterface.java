@@ -1,10 +1,10 @@
 package helpers;
 
 import java.awt.*;
-import javax.swing.*;
 import java.awt.event.*;
 import java.util.ArrayList;
 import java.util.List;
+import javax.swing.*;
 
 public class Myinterface extends JFrame implements MouseListener, KeyListener {
 
@@ -18,26 +18,30 @@ public class Myinterface extends JFrame implements MouseListener, KeyListener {
         }
     }
 
-    Canvas c;
+    JPanel c;
     final int width = 1000;
     final int hight = 1000;
 
     private List<Point> arrPoints;
+    private List<Point> currentPoints;
 
     private int step = 0;
     private boolean animation = false;
+    private boolean enterPressed = false;
 
     public Myinterface() {
-        super("canvas");
+        super("Chaikin's Algorithm");
 
-        c = new Canvas() {
-            public void paint(Graphics g) {
-                super.paint(g);
+        c = new JPanel() {
+            @Override
+            protected void paintComponent(Graphics g) {
+                super.paintComponent(g);
                 drawPoints(g);
             }
         };
 
         arrPoints = new ArrayList<>();
+        currentPoints = new ArrayList<>();
 
         c.setBackground(Color.black);
         c.addMouseListener(this);
@@ -47,24 +51,14 @@ public class Myinterface extends JFrame implements MouseListener, KeyListener {
         add(c);
 
         setSize(width, hight);
+        setDefaultCloseOperation(JFrame.EXIT_ON_CLOSE);
+        setLocationRelativeTo(null);
         setVisible(true);
+
+        c.requestFocusInWindow();
     }
 
     public void mouseClicked(MouseEvent e) {
-        if (animation) {
-            return;
-        }
-
-        if (SwingUtilities.isLeftMouseButton(e)) {
-
-            int x = e.getX();
-            int y = e.getY();
-
-            arrPoints.add(new Point(x, y));
-
-            c.repaint();
-            c.requestFocus();
-        }
     }
 
     public void mouseExited(MouseEvent e) {
@@ -77,54 +71,67 @@ public class Myinterface extends JFrame implements MouseListener, KeyListener {
     }
 
     public void mousePressed(MouseEvent e) {
+        if (animation)
+            return;
+
+        if (SwingUtilities.isLeftMouseButton(e)) {
+            arrPoints.add(new Point(e.getX(), e.getY()));
+            enterPressed = false;
+            c.repaint();
+            c.requestFocusInWindow();
+        }
     }
 
     @Override
     public void keyPressed(KeyEvent e) {
+        if (e.getKeyCode() == KeyEvent.VK_ESCAPE) {
+            System.exit(0);
+        }
+
+        if (e.getKeyCode() == KeyEvent.VK_C && !animation) {
+            arrPoints.clear();
+            enterPressed = false;
+            c.repaint();
+        }
 
         if (e.getKeyCode() == KeyEvent.VK_ENTER) {
-
-            if (arrPoints.size() == 0) {
+            if (arrPoints.isEmpty()) {
+                System.out.println("Draw points first!");
                 return;
             }
 
-            if (arrPoints.size() == 1) {
+            enterPressed = true;
+
+            if (arrPoints.size() <= 2 || animation) {
                 c.repaint();
                 return;
             }
 
-            if (animation) {
-                return;
-            }
-
             animation = true;
+            step = 0;
 
             new Thread(() -> {
-
                 while (animation) {
-
                     step++;
+                    if (step > 7)
+                        step = 1;
 
-                    if (step > 7) {
-                        step = 0;
+                    List<Point> tempPoints = new ArrayList<>(arrPoints);
+                    for (int i = 0; i < step; i++) {
+                        tempPoints = chakinAlgorithm(tempPoints);
                     }
+                    currentPoints = tempPoints;
 
                     c.repaint();
 
                     try {
-                        Thread.sleep(600);
+                        Thread.sleep(500);
                     } catch (InterruptedException ex) {
                         Thread.currentThread().interrupt();
                         break;
                     }
                 }
-
             }).start();
-        }
-
-        if (e.getKeyCode() == KeyEvent.VK_ESCAPE) {
-            animation = false;
-            dispose();
         }
     }
 
@@ -139,8 +146,8 @@ public class Myinterface extends JFrame implements MouseListener, KeyListener {
     public List<Point> chakinAlgorithm(List<Point> pts) {
         if (pts.size() <= 2)
             return pts;
-        List<Point> newPts = new ArrayList<>();
 
+        List<Point> newPts = new ArrayList<>();
         newPts.add(pts.get(0));
 
         for (int i = 0; i < pts.size() - 1; i++) {
@@ -161,52 +168,32 @@ public class Myinterface extends JFrame implements MouseListener, KeyListener {
     }
 
     public void drawPoints(Graphics g) {
+        Graphics2D g2d = (Graphics2D) g;
+        g2d.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
 
-        g.setColor(Color.red);
-
+        g2d.setColor(Color.red);
         for (Point p : arrPoints) {
-            g.fillOval(p.x - 3, p.y - 3, 6, 6);
+            g2d.fillOval(p.x - 3, p.y - 3, 6, 6);
         }
 
-        if (arrPoints.size() == 1) {
+        if (!enterPressed || arrPoints.size() < 2)
             return;
-        }
+
+        g2d.setColor(Color.white);
 
         if (arrPoints.size() == 2) {
-
             Point p1 = arrPoints.get(0);
             Point p2 = arrPoints.get(1);
-
-            g.setColor(Color.white);
-
-            g.drawLine(
-                    p1.x,
-                    p1.y,
-                    p2.x,
-                    p2.y);
-
+            g2d.drawLine(p1.x, p1.y, p2.x, p2.y);
             return;
         }
 
-        List<Point> current = new ArrayList<>(arrPoints);
+        List<Point> drawList = animation ? currentPoints : arrPoints;
 
-        for (int i = 0; i < step; i++) {
-            current = chakinAlgorithm(current);
-        }
-
-        g.setColor(Color.white);
-
-        for (int i = 0; i < current.size() - 1; i++) {
-
-            Point p1 = current.get(i);
-            Point p2 = current.get(i + 1);
-
-            g.drawLine(
-                    p1.x,
-                    p1.y,
-                    p2.x,
-                    p2.y);
+        for (int i = 0; i < drawList.size() - 1; i++) {
+            Point p1 = drawList.get(i);
+            Point p2 = drawList.get(i + 1);
+            g2d.drawLine(p1.x, p1.y, p2.x, p2.y);
         }
     }
-
 }
