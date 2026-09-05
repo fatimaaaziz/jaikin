@@ -3,11 +3,10 @@ package helpers;
 import java.awt.*;
 import javax.swing.*;
 import java.awt.event.*;
-import java.util.*;
 import java.util.ArrayList;
 import java.util.List;
 
-public class canvas extends JFrame implements MouseListener, KeyListener {
+public class Myinterface extends JFrame implements MouseListener, KeyListener {
 
     private class Point {
         int x;
@@ -28,7 +27,7 @@ public class canvas extends JFrame implements MouseListener, KeyListener {
     private int step = 0;
     private boolean animation = false;
 
-    public canvas() {
+    public Myinterface() {
         super("canvas");
 
         c = new Canvas() {
