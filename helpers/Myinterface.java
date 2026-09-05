@@ -122,7 +122,7 @@ public class Myinterface extends JFrame implements MouseListener, KeyListener {
             }
 
             animation = true;
-            step = 0;
+            step = -1;
 
             new Thread(() -> {
                 while (animation) {
@@ -135,9 +135,7 @@ public class Myinterface extends JFrame implements MouseListener, KeyListener {
                         tempPoints = chakinAlgorithm(tempPoints);
                     }
                     currentPoints = tempPoints;
-
                     c.repaint();
-
                     try {
                         Thread.sleep(600);
                     } catch (InterruptedException ex) {
