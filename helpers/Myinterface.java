@@ -26,7 +26,7 @@ public class Myinterface extends JFrame implements MouseListener, KeyListener {
     private List<Point> currentPoints;
 
     private int step = 0;
-    private boolean animation = false;
+    private volatile boolean animation = false;
     private boolean enterPressed = false;
 
     public Myinterface() {
@@ -71,10 +71,11 @@ public class Myinterface extends JFrame implements MouseListener, KeyListener {
     }
 
     public void mousePressed(MouseEvent e) {
-        if (animation)
-            return;
-
         if (SwingUtilities.isLeftMouseButton(e)) {
+            if (animation) {
+                animation = false;
+            }
+
             arrPoints.add(new Point(e.getX(), e.getY()));
             enterPressed = false;
             c.repaint();
@@ -88,13 +89,16 @@ public class Myinterface extends JFrame implements MouseListener, KeyListener {
             System.exit(0);
         }
 
-        if (e.getKeyCode() == KeyEvent.VK_C && !animation) {
+        if (e.getKeyCode() == KeyEvent.VK_C) {
+            animation = false;
             arrPoints.clear();
             enterPressed = false;
+            step = 0;
             c.repaint();
         }
 
         if (e.getKeyCode() == KeyEvent.VK_ENTER) {
+            // Edge Case: ماكاين حتى نقطة
             if (arrPoints.isEmpty()) {
                 System.out.println("Draw points first!");
                 return;
@@ -102,8 +106,13 @@ public class Myinterface extends JFrame implements MouseListener, KeyListener {
 
             enterPressed = true;
 
-            if (arrPoints.size() <= 2 || animation) {
+            if (arrPoints.size() <= 2) {
+                animation = false;
                 c.repaint();
+                return;
+            }
+
+            if (animation) {
                 return;
             }
 
@@ -125,7 +134,7 @@ public class Myinterface extends JFrame implements MouseListener, KeyListener {
                     c.repaint();
 
                     try {
-                        Thread.sleep(500);
+                        Thread.sleep(600);
                     } catch (InterruptedException ex) {
                         Thread.currentThread().interrupt();
                         break;
@@ -170,6 +179,14 @@ public class Myinterface extends JFrame implements MouseListener, KeyListener {
     public void drawPoints(Graphics g) {
         Graphics2D g2d = (Graphics2D) g;
         g2d.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
+
+        g2d.setColor(Color.yellow);
+        g2d.setFont(new Font("Arial", Font.BOLD, 16));
+        if (animation) {
+            g2d.drawString("Step: " + step, 20, 30);
+        } else if (enterPressed && arrPoints.size() > 2) {
+            g2d.drawString("Step: 0 (Original)", 20, 30);
+        }
 
         g2d.setColor(Color.red);
         for (Point p : arrPoints) {
