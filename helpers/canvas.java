@@ -1,12 +1,13 @@
-
 package helpers;
+
 import java.awt.*;
 import javax.swing.*;
 import java.awt.event.*;
-import java.util.HashSet;
-import java.util.Set;
+import java.util.ArrayList;
+import java.util.List;
 
 public class canvas extends JFrame implements MouseListener, KeyListener {
+
     private class Point {
         int x;
         int y;
@@ -15,46 +16,51 @@ public class canvas extends JFrame implements MouseListener, KeyListener {
             this.x = x;
             this.y = y;
         }
-
     }
 
-    // create a canvas
     Canvas c;
     final int width = 1000;
     final int hight = 300;
-    private Set<Point> arrPoints;
 
-    // constructor
+    private List<Point> arrPoints;
+
+    private int step = 0;
+    private boolean animation = false;
+
     public canvas() {
         super("canvas");
 
-        // create a empty canvas
         c = new Canvas() {
             public void paint(Graphics g) {
+                drawPoints(g);
             }
         };
-        arrPoints = new HashSet<>();
+
+        arrPoints = new ArrayList<>();
 
         c.setBackground(Color.black);
         c.addMouseListener(this);
         c.addKeyListener(this);
+        c.setFocusable(true);
 
         add(c);
+
         setSize(width, hight);
         setVisible(true);
     }
 
     public void mouseClicked(MouseEvent e) {
-        Graphics g = c.getGraphics();
 
-        g.setColor(Color.red);
+        if (SwingUtilities.isLeftMouseButton(e)) {
 
-        int x, y;
-        x = e.getX();
-        y = e.getY();
-        arrPoints.add(new Point(x, y));
+            int x = e.getX();
+            int y = e.getY();
 
-        g.fillOval(x, y, 5, 5);
+            arrPoints.add(new Point(x, y));
+
+            c.repaint();
+            c.requestFocus();
+        }
     }
 
     public void mouseExited(MouseEvent e) {
@@ -71,12 +77,50 @@ public class canvas extends JFrame implements MouseListener, KeyListener {
 
     @Override
     public void keyPressed(KeyEvent e) {
+
         if (e.getKeyCode() == KeyEvent.VK_ENTER) {
-            System.out.println("Enter pressed!");
+
+            if (arrPoints.size() == 0) {
+                return;
+            }
+
+            if (arrPoints.size() == 1) {
+                c.repaint();
+                return;
+            }
+
+            if (animation) {
+                return;
+            }
+
+            animation = true;
+
+            new Thread(() -> {
+
+                while (animation) {
+
+                    step++;
+
+                    if (step > 7) {
+                        step = 0;
+                    }
+
+                    c.repaint();
+
+                    try {
+                        Thread.sleep(600);
+                    } catch (InterruptedException ex) {
+                        Thread.currentThread().interrupt();
+                        break;
+                    }
+                }
+
+            }).start();
         }
 
         if (e.getKeyCode() == KeyEvent.VK_ESCAPE) {
-          dispose();
+            animation = false;
+            dispose();
         }
     }
 
@@ -88,10 +132,90 @@ public class canvas extends JFrame implements MouseListener, KeyListener {
     public void keyTyped(KeyEvent e) {
     }
 
-    public void drawPoints() {
-    };
 
-    public Set<Point> chakinAlgorithm() {
-        return new HashSet<>();
+    public void drawPoints(Graphics g) {
+
+        // draw control points
+        g.setColor(Color.red);
+
+        for (Point p : arrPoints) {
+            g.fillOval(p.x - 3, p.y - 3, 6, 6);
+        }
+
+        // 1 point
+        if (arrPoints.size() == 1) {
+            return;
+        }
+
+        // 2 points => straight line
+        if (arrPoints.size() == 2) {
+
+            Point p1 = arrPoints.get(0);
+            Point p2 = arrPoints.get(1);
+
+            g.setColor(Color.white);
+
+            g.drawLine(
+                p1.x,
+                p1.y,
+                p2.x,
+                p2.y
+            );
+
+            return;
+        }
+
+        // copy original points
+        List<Point> current = new ArrayList<>(arrPoints);
+
+        // apply Chaikin according to current step
+        for (int i = 0; i < step; i++) {
+            current = chakinAlgorithm(current);
+        }
+
+        // draw curve
+        g.setColor(Color.white);
+
+        for (int i = 0; i < current.size() - 1; i++) {
+
+            Point p1 = current.get(i);
+            Point p2 = current.get(i + 1);
+
+            g.drawLine(
+                p1.x,
+                p1.y,
+                p2.x,
+                p2.y
+            );
+        }
+    }
+
+
+    public List<Point> chakinAlgorithm(List<Point> points) {
+
+        List<Point> result = new ArrayList<>();
+
+        for (int i = 0; i < points.size() - 1; i++) {
+
+            Point p = points.get(i);
+            Point q = points.get(i + 1);
+
+            // Q = 75% P + 25% Q
+            Point r = new Point(
+                (int)(0.75 * p.x + 0.25 * q.x),
+                (int)(0.75 * p.y + 0.25 * q.y)
+            );
+
+            // R = 25% P + 75% Q
+            Point s = new Point(
+                (int)(0.25 * p.x + 0.75 * q.x),
+                (int)(0.25 * p.y + 0.75 * q.y)
+            );
+
+            result.add(r);
+            result.add(s);
+        }
+
+        return result;
     }
 }
