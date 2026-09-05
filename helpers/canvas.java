@@ -1,10 +1,11 @@
 
 package helpers;
+
 import java.awt.*;
 import javax.swing.*;
 import java.awt.event.*;
-import java.util.HashSet;
-import java.util.Set;
+import java.util.*;
+import java.util.List;
 
 public class canvas extends JFrame implements MouseListener, KeyListener {
     private class Point {
@@ -76,7 +77,7 @@ public class canvas extends JFrame implements MouseListener, KeyListener {
         }
 
         if (e.getKeyCode() == KeyEvent.VK_ESCAPE) {
-          dispose();
+            dispose();
         }
     }
 
@@ -91,7 +92,27 @@ public class canvas extends JFrame implements MouseListener, KeyListener {
     public void drawPoints() {
     };
 
-    public Set<Point> chakinAlgorithm() {
-        return new HashSet<>();
+    public List<Point> chakinAlgorithm(List<Point> pts) {
+        if (pts.size() <= 2)
+            return pts;
+        List<Point> newPts = new ArrayList<>();
+
+        newPts.add(pts.get(0));
+
+        for (int i = 0; i < pts.size() - 1; i++) {
+            Point p1 = pts.get(i);
+            Point p2 = pts.get(i + 1);
+
+            int qx = (int) (0.75 * p1.x + 0.25 * p2.x);
+            int qy = (int) (0.75 * p1.y + 0.25 * p2.y);
+            int rx = (int) (0.25 * p1.x + 0.75 * p2.x);
+            int ry = (int) (0.25 * p1.y + 0.75 * p2.y);
+
+            newPts.add(new Point(qx, qy));
+            newPts.add(new Point(rx, ry));
+        }
+
+        newPts.add(pts.get(pts.size() - 1));
+        return newPts;
     }
 }
