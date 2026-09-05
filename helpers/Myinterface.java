@@ -73,7 +73,7 @@ public class Myinterface extends JFrame implements MouseListener, KeyListener {
     public void mousePressed(MouseEvent e) {
         if (SwingUtilities.isLeftMouseButton(e)) {
             if (animation) {
-                animation = false;
+                return;
             }
 
             arrPoints.add(new Point(e.getX(), e.getY()));
@@ -106,8 +106,13 @@ public class Myinterface extends JFrame implements MouseListener, KeyListener {
 
             enterPressed = true;
 
-            if (arrPoints.size() <= 2) {
+            if (arrPoints.size() < 2) {
                 animation = false;
+                c.repaint();
+                return;
+            }
+            if (arrPoints.size() == 2) {
+                animation = true;
                 c.repaint();
                 return;
             }
@@ -123,7 +128,7 @@ public class Myinterface extends JFrame implements MouseListener, KeyListener {
                 while (animation) {
                     step++;
                     if (step > 7)
-                        step = 1;
+                        step = 0;
 
                     List<Point> tempPoints = new ArrayList<>(arrPoints);
                     for (int i = 0; i < step; i++) {
