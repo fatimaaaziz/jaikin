@@ -6,7 +6,7 @@ import java.awt.event.*;
 import java.util.ArrayList;
 import java.util.List;
 
-public class canvas extends JFrame implements MouseListener, KeyListener {
+public class canvas extends JFrame implements KeyListener {
 
     private class Point {
         int x;
@@ -31,6 +31,7 @@ public class canvas extends JFrame implements MouseListener, KeyListener {
         super("canvas");
 
         c = new Canvas() {
+            @Override
             public void paint(Graphics g) {
                 drawPoints(g);
             }
@@ -39,43 +40,34 @@ public class canvas extends JFrame implements MouseListener, KeyListener {
         arrPoints = new ArrayList<>();
 
         c.setBackground(Color.black);
-        c.addMouseListener(this);
+        
+        c.addMouseListener(new MouseAdapter() {
+            @Override
+            public void mousePressed(MouseEvent e) {
+                if (animation) {
+                    return;
+                }
+
+                if (SwingUtilities.isLeftMouseButton(e)) {
+                    int x = e.getX();
+                    int y = e.getY();
+
+                    arrPoints.add(new Point(x, y));
+                    c.repaint();
+                }
+            }
+        });
+
         c.addKeyListener(this);
         c.setFocusable(true);
 
         add(c);
 
+        setDefaultCloseOperation(JFrame.EXIT_ON_CLOSE);
         setSize(width, hight);
         setVisible(true);
-    }
-
-    public void mouseClicked(MouseEvent e) {
-        if (animation){
-            return;
-        }
-
-        if (SwingUtilities.isLeftMouseButton(e)) {
-
-            int x = e.getX();
-            int y = e.getY();
-
-            arrPoints.add(new Point(x, y));
-
-            c.repaint();
-            c.requestFocus();
-        }
-    }
-
-    public void mouseExited(MouseEvent e) {
-    }
-
-    public void mouseEntered(MouseEvent e) {
-    }
-
-    public void mouseReleased(MouseEvent e) {
-    }
-
-    public void mousePressed(MouseEvent e) {
+        
+        c.requestFocusInWindow();
     }
 
     @Override
