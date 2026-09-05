@@ -50,6 +50,9 @@ public class canvas extends JFrame implements MouseListener, KeyListener {
     }
 
     public void mouseClicked(MouseEvent e) {
+        if (animation){
+            return;
+        }
 
         if (SwingUtilities.isLeftMouseButton(e)) {
 
